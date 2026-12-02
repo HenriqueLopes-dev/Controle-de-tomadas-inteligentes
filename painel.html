@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Circuito · Central residencial</title>
+    <link rel="stylesheet" href="/estilo.css" />
+  </head>
+  <body>
+    <aside>
+      <div class="brand"><b>ϟ</b> Circuito</div>
+      <nav aria-label="Navegação principal">
+        <button data-page="planta"><i>⌂</i> Planta da casa</button
+        ><button data-page="energia"><i>∿</i> Energia</button
+        ><button data-page="mqtt"><i>⇄</i> Monitor MQTT</button>
+      </nav>
+      <div class="sidefoot"><span class="led"></span> Central residencial</div>
+    </aside>
+    <main>
+      <header>
+        <span id="local">Minha residência</span>
+        <div>
+          <span id="conexao" class="badge">Conectando…</span>
+          <button class="flat" id="ajustes">Ajustes</button>
+        </div>
+      </header>
+      <div class="title">
+        <div>
+          <h1 id="titulo">Planta da casa</h1>
+          <p id="sub">
+            Controle as tomadas e acompanhe a carga de cada cômodo.
+          </p>
+        </div>
+        <div id="cadastros">
+          <button id="novaReal">Cadastrar tomada real</button>
+          <button class="accent" id="nova">＋ Tomada virtual</button>
+        </div>
+      </div>
+      <section id="metrics" aria-label="Resumo da residência"></section>
+      <section id="planta">
+        <div class="work">
+          <article class="panel">
+            <div class="panelhead">
+              <div>
+                <small>PLANTA BAIXA</small>
+                <h2 id="planName">Minha residência</h2>
+              </div>
+              <button id="editMode">Editar planta</button>
+            </div>
+            <div id="editor" hidden>
+              <button id="grade">Tamanho da grade</button>
+              <button id="newRoom">＋ Cômodo</button>
+              <button id="clearPlan">Esvaziar planta</button>
+              <p>
+                Arraste cômodos e tomadas. Clique em um cômodo para editar suas
+                dimensões.
+              </p>
+            </div>
+            <div id="mapa" aria-label="Maquete da residência"></div>
+            <footer>
+              <span><em class="dot on"></em> Ligada</span
+              ><span><em class="dot"></em> Desligada</span
+              ><span><em class="dot off"></em> Offline</span>
+            </footer>
+          </article>
+          <article class="panel device">
+            <div class="panelhead">
+              <div>
+                <small>DISPOSITIVO SELECIONADO</small>
+                <h2 id="devTitle">Tomada</h2>
+              </div>
+            </div>
+            <div id="detalhe"></div>
+          </article>
+        </div>
+        <article class="panel">
+          <div class="panelhead">
+            <div>
+              <small>CADASTRO</small>
+              <h2>Tomadas da residência</h2>
+            </div>
+          </div>
+          <div class="tablewrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Equipamento</th>
+                  <th>Cômodo</th>
+                  <th>Estado</th>
+                  <th>Potência</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="lista"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+      <section id="energia" hidden>
+        <div class="work">
+          <article class="panel">
+            <div class="panelhead">
+              <div>
+                <small>TELEMETRIA</small>
+                <h2>Consumo no período</h2>
+              </div>
+              <select
+                id="curveDevice"
+                aria-label="Equipamento no gráfico"
+              ></select>
+            </div>
+            <div class="filtros">
+              <label
+                >Período<select id="periodo">
+                  <option value="dia">Dia</option>
+                  <option value="semana">Semana</option>
+                  <option value="horas">Faixa de horários</option>
+                  <option id="opLive" value="vivo">Potência ao vivo</option>
+                </select></label
+              >
+              <label id="dataLabel"
+                >Data de referência<input id="dataGraf" type="date"
+              /></label>
+              <label id="deLabel" hidden>De<select id="de"></select></label
+              ><label id="ateLabel" hidden>Até<select id="ate"></select></label>
+            </div>
+            <div id="chart"></div>
+            <footer id="chartFoot"></footer>
+          </article>
+          <article class="panel">
+            <div class="panelhead">
+              <div>
+                <small>CONSUMO DE HOJE</small>
+                <h2>Por equipamento</h2>
+              </div>
+            </div>
+            <div id="ranking"></div>
+          </article>
+        </div>
+        <article class="panel">
+          <div class="panelhead">
+            <div>
+              <small>HISTÓRICO</small>
+              <h2>Energia por dia</h2>
+            </div>
+            <a id="csv" class="button" download>Exportar leituras (CSV)</a>
+          </div>
+          <div id="dias"></div>
+        </article>
+      </section>
+      <section id="mqtt" hidden>
+        <article class="panel">
+          <div class="panelhead">
+            <div>
+              <small>TRÁFEGO DO BROKER</small>
+              <h2>Mensagens MQTT</h2>
+            </div>
+            <div>
+              <select id="filtro" aria-label="Filtrar tópico">
+                <option value="">Todos os tópicos</option>
+                <option>comando</option>
+                <option>estado</option>
+                <option>status</option>
+                <option>config</option>
+                <option>telemetria</option>
+              </select>
+              <button id="pause">Pausar</button>
+            </div>
+          </div>
+          <div class="tablewrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Hora</th>
+                  <th>Tópico</th>
+                  <th>QoS</th>
+                  <th>Payload recebido</th>
+                </tr>
+              </thead>
+              <tbody id="trafego"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+    </main>
+    <dialog id="modal">
+      <form id="form">
+        <div class="panelhead">
+          <h2 id="modalTitle"></h2>
+          <button type="button" id="close" aria-label="Fechar">×</button>
+        </div>
+        <div id="fields"></div>
+        <p id="erro" role="alert"></p>
+        <div class="actions">
+          <button type="button" id="extra" hidden></button
+          ><button class="accent">Salvar</button>
+        </div>
+      </form>
+    </dialog>
+    <div id="toast" role="status"></div>
+    <script src="/ui.js"></script>
+  </body>
+</html>

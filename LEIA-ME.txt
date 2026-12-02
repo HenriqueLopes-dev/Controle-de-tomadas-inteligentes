@@ -1,0 +1,133 @@
+CIRCUITO | Central residencial de tomadas inteligentes
+Disciplina de Internet das Coisas • Projeto final
+Caio Henrique Carvalho de Paiva, Henrique Luiz de Almeida Lopes e Flávio de Carvalho Cury
+
+ABRIR NO WINDOWS
+1. Extraia TODO o ZIP em uma pasta gravável. Use uma pasta nova para a primeira demonstração.
+2. Os pré-requisitos são Python 3.9 ou posterior e Eclipse Mosquitto (mosquitto.exe no PATH
+   ou na pasta padrão de instalação). Se já instalou os dois para a versão anterior, basta mantê-los.
+   Python: https://www.python.org/downloads/windows/
+   Mosquitto: https://mosquitto.org/download/
+   O cliente Eclipse Paho vem incluído com as licenças na pasta paho/licencas.
+3. Dê dois cliques em Iniciar-Painel.bat. O endereço é aberto no navegador e aparece no terminal.
+   Se as portas preferenciais estiverem ocupadas, o projeto procura portas livres.
+4. Deixe o terminal aberto. Pressione Enter nele para encerrar a aplicação e os simuladores.
+   Após a instalação, o sistema funciona sem internet. Os serviços escutam apenas no computador local.
+
+CRIAR SUA CASA
+A planta inicial inclui sala, cozinha, quarto e escritório e quatro cargas de exemplo.
+Em Ajustes, altere o nome da residência e a tarifa. Em Editar planta você pode arrastar cômodos
+inteiros, clicar para editar nome, tipo de mobiliário, posição e dimensões, ou escolher Esvaziar
+planta para começar do zero. A grade inicial vai de 0 a 11 na horizontal e de 0 a 7 na vertical.
+No exemplo inicial a grade está cheia. Use Tamanho da grade para abrir espaço.
+Crie cômodos com + Cômodo. Para desenhar a primeira sala em uma planta vazia, por exemplo,
+escolha coluna 0, linha 0, largura 6 e altura 4. Uma cozinha ao lado pode começar na coluna 6.
+Escolha + Tomada, dê um nome, ID único (ex.: forno), carga (ex.: 1500 W) e cômodo.
+Um processo simulador com conexão MQTT própria é iniciado automaticamente para o novo ponto.
+Arraste o ícone a outro cômodo no modo de edição. A posição também pode ser informada em
+percentual pelo formulário Editar da tomada. Remover um cômodo preserva suas tomadas e leituras.
+O banco SQLite fica em dados/tomadas.db. Planta, cadastros, tarifa e histórico sobrevivem à
+reinicialização. Para migrar da versão anterior, com ambas fechadas, copie sua pasta dados para
+a pasta desta versão antes da primeira abertura. Cadastros antigos serão importados.
+
+ROTEIRO DE APRESENTAÇÃO (5 MINUTOS)
+1. Mostre a planta e ligue a cafeteira. Observe a potência subir para perto de 850 W.
+2. Abra Monitor MQTT e filtre por comando; alterne para estado e depois para telemetria.
+   Cada comando segue para a tomada e o painel aguarda o estado publicado por ela.
+3. Em Energia, selecione a cafeteira, acompanhe a curva e exporte as amostras em CSV.
+   Ligue o computador para comparar o consumo de duas cargas no ranking.
+4. Volte à planta, selecione uma tomada e clique em Simular desconexão. O supervisor encerra
+   o processo do dispositivo, o broker emite o Last Will e a interface bloqueia os comandos.
+   Reconectar simulador abre nova sessão, inicialmente desligada.
+5. Renomeie um cômodo, ajuste a carga nominal e reposicione uma tomada. Feche e reabra o painel
+   para mostrar a persistência.
+
+COMUNICAÇÃO MQTT
+Prefixo: projeto/tomadas/<id>/
+comando    ON / OFF        painel → tomada          QoS 1   não retido
+estado     ON / OFF        tomada → painel          QoS 1   retido
+status     online/offline  tomada/broker → painel   QoS 1   retido (Last Will offline)
+config     watts nominais  painel → tomada          QoS 1   retido
+telemetria JSON            tomada → painel          QoS 1   não retido
+O monitor exibe mensagens observadas pelo cliente do painel, com hora, tópico, QoS e payload.
+O simulador publica a cada 2 s e ao mudar estado/configuração. A maquete mostra a resposta
+do dispositivo; um clique no botão, sozinho, não confirma a mudança de estado.
+O coletor deduplica amostras pelo par identificador do dispositivo + identificador da leitura.
+
+MEDIÇÕES E CUSTO
+O simulador usa tensão em torno de 127 V, carga nominal configurável e pequena variação de
+potência. Para fins didáticos assume fator de potência 1: corrente (A) = potência (W) / tensão (V).
+Para cada intervalo, energia (Wh) = potência anterior (W) × duração real (s) / 3600.
+A soma dos intervalos, dividida por 1000, resulta em kWh. Cada intervalo é lançado no dia
+local em que a leitura foi emitida. O custo usa a tarifa atual configurada em R$/kWh;
+o valor inicial R$ 0,90 é ilustrativo. Ex.: 1000 W constantes por 1 hora = 1 kWh.
+O histórico começa na primeira execução e inclui as amostras entregues ao painel.
+A potência da casa soma dispositivos online com telemetria recente. Um dispositivo
+desligado continua conectado e reporta zero W. Um dispositivo offline deixa de reportar.
+As leituras e os custos são estimativas da simulação. A tarifa linear não reproduz uma
+fatura completa. Enquanto o projeto fica fechado, o simulador não acumula consumo.
+
+CÓDIGO
+iniciar.py inicia Mosquitto, painel e processos simuladores; também encerra e reconecta dispositivos.
+app.py recebe mensagens MQTT e fornece as rotas HTTP. modelo.py gerencia os dados no SQLite.
+simulador.py implementa o comportamento de cada tomada. mqtt_base.py configura os clientes.
+painel.html, estilo.css e ui.js implementam a planta interativa, medições, gráficos e formulários.
+Os registros para diagnóstico ficam em logs.
+
+ATUALIZAÇÃO — GRADE, GRÁFICO E TOMADAS REAIS
+Para atualizar, encerre o projeto com Enter. Extraia o ZIP na pasta do projeto e substitua
+os arquivos do programa. A pasta dados fica preservada. Se preferir uma pasta nova, copie
+a pasta dados inteira com o projeto fechado. A atualização do banco ocorre na inicialização.
+
+Em Editar planta → Tamanho da grade, escolha de 2 a 64 colunas e linhas. A planta inicial
+tem 12 × 8. Ampliar abre espaço à direita e abaixo. A redução exige que todos os cômodos
+caibam na nova área. Os pontos dentro dos cômodos mantêm sua posição relativa.
+
+Energia abre em Casa inteira. Escolha um equipamento para isolá-lo. Dia exibe totais de
+hora em hora; Semana mostra segunda a domingo da data selecionada; Faixa de horários usa
+intervalos de 15 minutos dentro da data. O limite final é exclusivo e 24:00 encerra o dia.
+A soma considera apenas as tomadas cadastradas que enviaram leituras. Ausência de amostra
+é diferente de uma leitura zero. A unidade muda para Wh em consumos pequenos. O rodapé
+mostra kWh e custo com a tarifa atual. O CSV segue o filtro. Em Potência ao vivo, disponível
+para um único equipamento, o CSV contém todo o histórico desse equipamento.
+
+TOMADA REAL — TASMOTA COM UM RELÉ
+A tomada deve estar previamente conectada a um broker MQTT alcançável pelo computador.
+O broker iniciado automaticamente pelo painel atende os simuladores locais. No formulário
+da tomada real, informe o broker que o aparelho já utiliza. Não é necessário abrir o painel
+web à rede. O cadastro suporta TCP ou TLS com certificado validado pelo sistema. Quando
+utilizar autenticação, informe usuário e senha do broker. A senha é protegida pela conta
+do Windows via DPAPI; ao migrar para outro computador ou conta, digite-a novamente em Editar.
+
+Exemplo: nome Luminária da sala; ID no painel luminaria-sala; endereço do broker igual ao
+configurado no aparelho; porta 1883 para TCP ou a porta TLS configurada (comum: 8883);
+Topic individual luminaria01; FullTopic padrão %prefix%/%topic%/. Use o Topic individual
+exato (maiúsculas e minúsculas importam). Não use tópico de grupo. O cadastro faz uma
+consulta vazia em cmnd/luminaria01/POWER, sem alterar o relé. O painel lê stat/.../POWER,
+tele/.../STATE, tele/.../LWT e tele/.../SENSOR. O botão de acionamento envia ON ou OFF.
+O monitor interno mostra os comandos e as respostas normalizadas da ponte.
+
+Para exibir medições, o dispositivo precisa publicar ENERGY com Power (W), Voltage (V),
+Current (A) e Total (kWh). O consumo registrado é a diferença entre contagens consecutivas.
+A primeira amostra após conexão ou reinício define a referência. Períodos sem conexão
+não são estimados. A energia é atribuída ao horário em que o painel recebe a amostra.
+A potência instantânea usa a leitura mais recente (até 11 min em uma tomada real).
+Modelos com relé mas sem medidor podem ser acionados e aparecem sem leituras.
+Uma tomada Wi-Fi vinculada apenas ao aplicativo do fabricante requer uma integração
+específica. Este perfil não executa pareamento Wi-Fi nem instala firmware.
+
+TIMER E HORÁRIOS
+Selecione uma tomada na planta ou na lista. Em Programação:
+• Timer: informe a duração em segundos, minutos ou horas e clique em Iniciar timer.
+  O prazo conta a partir da ativação. O painel solicita ligar e, ao terminar, desligar.
+• Agendar horário: informe a hora de ligar e a hora de desligar. Escolha Todos os dias
+  ou Uma vez, em uma data. Ex.: 22:00–06:00 liga à noite e desliga na manhã seguinte.
+  Na regra diária, a tomada é mantida desligada fora da faixa. Uma regra de data futura
+  preserva o estado até o início. Se o intervalo já começou, o comando é aplicado agora.
+Uma programação por tomada. Salvar uma nova substitui a anterior. O botão manual de
+ligar/desligar também cancela a regra. Cancelar regra e manter estado deixa o relé como está.
+As regras ficam no SQLite. O navegador pode ser fechado; o computador, o inicializador e
+a conexão MQTT precisam estar ativos para cumprir o horário. Se houver uma interrupção,
+o programa aplica o estado correspondente ao horário atual ao reconectar. Um timer vencido
+solicita desligamento e aguarda a confirmação da tomada. O agendamento usa o relógio local
+do computador que executa o projeto. As tomadas reais usam a mesma ponte MQTT do controle manual.
